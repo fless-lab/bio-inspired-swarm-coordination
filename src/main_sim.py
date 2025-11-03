@@ -39,8 +39,20 @@ class Agent:
     def update(self, agents, perception_radius):
         # L'accélération modifie la vélocité
         self.velocity += self.acceleration
+        
+        # Maintenant limitons la velocité à la vitesse maximale
+        # On calcule d'abord la norme (longueur) de la vélocité (qui correspond à la vitesse)
+        speed = np.linalg.norm(self.velocity)
+        if speed > self.max_speed:
+            self.velocity = self.velocity / speed * self.max_speed
+            
         # La velocité fait varier la position
         self.position += self.velocity
+        
+        # Maintenant on utilise notre fonction de handle borders qui va gerer les bors d'écran
+        # On passe les constantes d'écran pour qu'elles soient disponibles
+        self._handle_borders(SCREEN_WIDTH, SCREEN_HEIGHT)
+        
         # et enfin on reinitialise l'accélération à 0 pour le prochain frame
         self.acceleration = np.array([0.0, 0.0])
 
