@@ -2,31 +2,9 @@
 import pygame
 import numpy as np
 
-# pygame setup
-pygame.init()
-SCREEN_WIDTH = 1280
-SCREEN_HEIGHT = 720
-SCREEN_SIZE = (SCREEN_WIDTH, SCREEN_HEIGHT)
-screen = pygame.display.set_mode(SCREEN_SIZE)
-clock = pygame.time.Clock()
-running = True
 
-while running:
-    # poll for events
-    # pygame.QUIT event means the user clicked X to close your window
-    for event in pygame.event.get():
-        if event.type == pygame.QUIT:
-            running = False
-
-    # fill the screen with a color to wipe away anything from last frame
-    screen.fill("purple")
-
-    # RENDER YOUR GAME HERE
-
-    # flip() the display to put your work on screen
-    pygame.display.flip()
-
-    clock.tick(60)  # limits FPS to 60
+AGENT_RADIUS_UI = 10 # Rayon d'affichage de l'agent en pixels
+AGENT_PERCEPTION_RADIUS = 70 # Iici c'est le champ de vision de l'agent en pixels
 
 class Agent:
     def __init__(self, x, y, max_speed):
@@ -46,16 +24,26 @@ class Agent:
         self.acceleration = np.array([0.0, 0.0])
 
     def update(self, agents, perception_radius):
-        # On déclare la position actuelle
-        self.position += self.velocity
+        # L'accélération modifie la vélocité
         self.velocity += self.acceleration
+        # La velocité fait varier la position
+        self.position += self.velocity
+        # et enfin on reinitialise l'accélération à 0 pour le prochain frame
+        self.acceleration = np.array([0.0, 0.0])
 
     # def move(self, dx, dy):
     #     self.x += dx
     #     self.y += dy
 
     def draw(self, surface):
-        pygame.draw.circle(surface, "white", (self.x, self.y), 10)
+        center_x = int(self.position[0])
+        center_y = int(self.position[1])
+        
+        # ON affiche la perception del'agent.. ça nous permet apres de savoir si la cible est à l'interieur ou pas
+        pygame.draw.circle(surface, (50, 50, 50), (center_x, center_y), AGENT_PERCEPTION_RADIUS, 1)
+        
+        # et enfin on affiche l'agent lui même
+        pygame.draw.circle(surface, "white", (center_x, center_y), AGENT_RADIUS_UI)
         
     def alignement(self, agents, perception_radius):
         # Placeholder for alignment behavior
@@ -64,5 +52,54 @@ class Agent:
     def cohesion(self, agents, perception_radius):
         # Placeholder for cohesion behavior
         pass
+
+# pygame setup
+pygame.init()
+SCREEN_WIDTH = 1280
+SCREEN_HEIGHT = 720
+SCREEN_SIZE = (SCREEN_WIDTH, SCREEN_HEIGHT)
+screen = pygame.display.set_mode(SCREEN_SIZE)
+clock = pygame.time.Clock()
+running = True
+
+# Agent parameters
+NUM_AGENTS = 25
+all_agents = []
+for _ in range(NUM_AGENTS):
+    start_x = np.random.uniform(0, SCREEN_WIDTH)
+    start_y = np.random.uniform(0, SCREEN_HEIGHT)
+    all_agents.append(Agent(start_x, start_y, max_speed=3.0))
+
+while running:
+    
+    # Boucle sur les agents
+    for agent in all_agents:
+        # L'agent calcule les forces (Séparation, Alignement, Cohésion) 
+        # et met à jour sa vélocité et sa position.
+        
+        # On doit lui passer la liste complète des agents pour qu'il puisse "voir" ses voisins.
+        # Le paramètre 'perception_radius' sera utilisé à l'intérieur de la méthode Agent.update()
+        agent.update(all_agents, perception_radius=AGENT_PERCEPTION_RADIUS) 
+        
+        # REMARQUE IMPORTANTE : L'Accélération (forces) doit être calculée 
+        # et appliquée AVANT l'appel de agent.update() si vous la séparez, 
+        # ou à l'intérieur de agent.update() comme nous l'avons recommandé.
+    
+    # poll for events
+    # pygame.QUIT event means the user clicked X to close your window
+    for event in pygame.event.get():
+        if event.type == pygame.QUIT:
+            running = False
+
+    # fill the screen with a color to wipe away anything from last frame
+    screen.fill("purple")
+
+    # RENDER YOUR GAME HERE
+
+    # flip() the display to put your work on screen
+    pygame.display.flip()
+
+    clock.tick(60)  # limits FPS to 60
+
 
 pygame.quit()
