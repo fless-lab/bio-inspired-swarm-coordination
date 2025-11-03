@@ -6,6 +6,9 @@ import numpy as np
 AGENT_RADIUS_UI = 10 # Rayon d'affichage de l'agent en pixels
 AGENT_PERCEPTION_RADIUS = 70 # Iici c'est le champ de vision de l'agent en pixels
 
+SEPARATION_RADIUS = 30.0 # Distance de danger immédiat (30 pixels)
+SEPARATION_WEIGHT = 2.0  # Poids/intensité de la force de répulsion
+
 class Agent:
     def __init__(self, x, y, max_speed,color=(255, 255, 255)):
         self.position = np.array([float(x), float(y)])
@@ -39,6 +42,11 @@ class Agent:
             self.position[1] = 0
 
     def update(self, agents, perception_radius):
+        # On calcule la force de séparation (et donc on met à jour l'accélération ce qui va modifier ainsi toute la chaine : acc - velocity - position)
+        force_sep = self.separation(agents) 
+        self.acceleration += force_sep
+        
+        
         # L'accélération modifie la vélocité
         self.velocity += self.acceleration
         
@@ -72,6 +80,53 @@ class Agent:
         # et enfin on affiche l'agent lui même
         pygame.draw.circle(surface, self.color, (center_x, center_y), AGENT_RADIUS_UI)
         
+        
+    def separation(self, agents):
+        steering = np.array([0.0, 0.0])
+        count = 0
+
+        # 1. Boucle sur tous les autres agents
+        for neighbor in agents:
+            # On ignore l'agent lui-même
+            if neighbor is not self:
+                # Calculer la distance
+                distance = np.linalg.norm(self.position - neighbor.position)
+
+                # 2. Filtrer les voisins dans la zone de danger
+                if distance < SEPARATION_RADIUS:
+                    # Plus la distance est petite, plus la force doit être grande (inversement proportionnelle)
+                    
+                    # Vecteur qui va de 'neighbor' à 'self' (vecteur de direction pour s'éloigner)
+                    diff = self.position - neighbor.position
+                    
+                    # Pondération par l'inverse de la distance (pour que ce soit plus fort près du voisin)
+                    # On divise par distance pour avoir un vecteur unitaire, puis par distance pour la pondération
+                    # Si distance est très petite, diff/distance devient très grand (force inverse)
+                    diff_normalized = diff / distance
+                    
+                    # La force réelle (plus petit diviseur = plus grande force)
+                    repulsion_force = diff_normalized / distance
+                    
+                    steering += repulsion_force
+                    count += 1
+
+        # 3. Application du Poids et de la Limitation
+        if count > 0:
+            steering /= count # Force moyenne
+            
+            # Normaliser la force moyenne (longueur = 1) et multiplier par max_speed pour avoir la vélocité désirée
+            # Note: Si la force moyenne est nulle, norm retourne 0, donc on vérifie
+            if np.linalg.norm(steering) > 0:
+                steering = steering / np.linalg.norm(steering) * self.max_speed
+            
+            # Le véritable 'steering' est l'accélération (différence entre la vélocité désirée et la vélocité actuelle)
+            steering -= self.velocity
+            
+            # Enfin, appliquer le poids de la règle
+            steering *= SEPARATION_WEIGHT
+            
+        return steering
+    
     def alignement(self, agents, perception_radius):
         # Placeholder for alignment behavior
         pass
