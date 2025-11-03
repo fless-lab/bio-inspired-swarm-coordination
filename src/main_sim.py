@@ -23,6 +23,19 @@ class Agent:
         # Accélération
         self.acceleration = np.array([0.0, 0.0])
 
+    def _handle_borders(self, width, height):
+        # Gère les bords X (wrap-around)
+        if self.position[0] < 0:
+            self.position[0] = width
+        elif self.position[0] > width:
+            self.position[0] = 0
+
+        # Gère les bords Y (wrap-around)
+        if self.position[1] < 0:
+            self.position[1] = height
+        elif self.position[1] > height:
+            self.position[1] = 0
+
     def update(self, agents, perception_radius):
         # L'accélération modifie la vélocité
         self.velocity += self.acceleration
