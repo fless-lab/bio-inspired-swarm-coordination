@@ -7,10 +7,10 @@ AGENT_RADIUS_UI = 10 # Rayon d'affichage de l'agent en pixels
 AGENT_PERCEPTION_RADIUS = 70 # Iici c'est le champ de vision de l'agent en pixels
 
 class Agent:
-    def __init__(self, x, y, max_speed):
+    def __init__(self, x, y, max_speed,color=(255, 255, 255)):
         self.position = np.array([float(x), float(y)])
         
-        # On déclare la vélocité pour pouvori avoir non seulement la vitesse mais aussi la direction
+        # On déclare la véloicté pour pouvori avoir non seulement la vitesse mais aussi la direction
         """
         Ici vu qu'on ne veux pas que les agents n'aie pas un seul point de départ, on definit une vélocité aléatoire
         comprise entre -1.0 et 1.0 pour x et y
@@ -22,15 +22,17 @@ class Agent:
         
         # Accélération
         self.acceleration = np.array([0.0, 0.0])
+        
+        self.color = color
 
     def _handle_borders(self, width, height):
-        # Gère les bords X (wrap-around)
+        # Gère les borrds X (wrap-around)
         if self.position[0] < 0:
             self.position[0] = width
         elif self.position[0] > width:
             self.position[0] = 0
 
-        # Gère les bords Y (wrap-around)
+        # Gère les bordds Y (wrap-around)
         if self.position[1] < 0:
             self.position[1] = height
         elif self.position[1] > height:
@@ -68,7 +70,7 @@ class Agent:
         pygame.draw.circle(surface, (50, 50, 50), (center_x, center_y), AGENT_PERCEPTION_RADIUS, 1)
         
         # et enfin on affiche l'agent lui même
-        pygame.draw.circle(surface, "white", (center_x, center_y), AGENT_RADIUS_UI)
+        pygame.draw.circle(surface, self.color, (center_x, center_y), AGENT_RADIUS_UI)
         
     def alignement(self, agents, perception_radius):
         # Placeholder for alignment behavior
@@ -90,7 +92,13 @@ running = True
 # Agent parameters
 NUM_AGENTS = 25
 all_agents = []
-for _ in range(NUM_AGENTS):
+all_agents.append(Agent(
+    np.random.uniform(0, SCREEN_WIDTH),
+    np.random.uniform(0, SCREEN_HEIGHT),
+    max_speed=3.0,
+    color=(0, 255, 0) # Vert ! (R, G, B)
+))
+for _ in range(NUM_AGENTS-1):
     start_x = np.random.uniform(0, SCREEN_WIDTH)
     start_y = np.random.uniform(0, SCREEN_HEIGHT)
     all_agents.append(Agent(start_x, start_y, max_speed=3.0))
@@ -120,6 +128,8 @@ while running:
     screen.fill("purple")
 
     # RENDER YOUR GAME HERE
+    for agent in all_agents:
+        agent.draw(screen)
 
     # flip() the display to put your work on screen
     pygame.display.flip()
